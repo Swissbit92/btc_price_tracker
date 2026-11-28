@@ -2,7 +2,7 @@
 title: Lessons Learned
 status: active
 created: 2026-04-19
-last_reviewed_on: 2026-05-30
+last_reviewed_on: 2026-11-28
 review_in: 12 months
 applies_to: btc_price_tracker
 ---
@@ -10,6 +10,12 @@ applies_to: btc_price_tracker
 # Lessons Learned
 
 Append-only, dated entries. Newest first. Each entry: what happened, what we learned, how to apply going forward.
+
+## 2026-11-28 — Removing a success message removed the only signal a job had died
+
+- **What:** The nightly "Daily Price Update ✅" message was removed (PR #12) on the claim that the freshness watchdog would notice a dead daily job. It would not have. `run_hourly.py` also writes the 1d and 1w bars, so with `com.eeva.tracker-daily` dead every collection stays fresh and the watchdog reports zero stale. The work only the daily job does, the `--refresh-last 2` revision repair and the CSV backup, would have stopped silently. An independent review caught it before merge. The same PR's new test then loaded the live `.env` at import time, so in the production checkout the suite failed one test and could have reached Telegram with the real token. CI has no `.env`, so CI stayed green.
+- **Learned:** (1) **A watchdog that checks data cannot see a job whose data another job also writes.** The question is never "is the data fresh?" but "did THIS job run?" (2) **Importing an entrypoint in a test runs its module-level side effects**, and `load_dotenv()` is one. A suite that passes in CI and fails on the production Mac is reading production config.
+- **Apply:** Before removing any success signal, list every writer of what the watchdog checks. If another writer covers the data, judge the job by its run (log mtime, run marker), as `run_watchdog.check_daily_ran` does. Tests must never read a `.env`: `tests/conftest.py` neutralises `load_dotenv`, strips the Telegram env and refuses `api.telegram.org`, and `tests/test_suite_never_loads_the_env.py` fails if that ever regresses.
 
 ## 2026-08-10 — "Returning None" is not a warning, it is a crash waiting to be dereferenced
 
