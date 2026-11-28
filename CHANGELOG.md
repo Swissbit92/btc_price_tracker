@@ -4,6 +4,21 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-11-28
+
+Alerts on failure only. The nightly success message is gone, and the watchdog now checks that the daily job ran.
+
+### Fixed
+- **The test suite loaded the live `.env` (2026-11-28).** `tests/test_run_daily_alerts.py` (0.3.0's own new test) imports `bin/run_watchdog.py` and executes `bin/run_daily.py`, and both call `load_dotenv()` at import; so does `btc_tracker_mongodb/db.py`. In the production checkout that put the real bot token into the test process. `alerting.send_alert` falls back to the env when given no token, so `test_unconfigured_never_reaches_the_network` failed, and any test that called the sender unmocked would have posted to Telegram. CI has no `.env` and stayed green. New `tests/conftest.py` makes `load_dotenv` a no-op before any test module is imported, strips `TG_BOT_TOKEN`/`TG_CHAT_ID`, and refuses any `requests.post` to `api.telegram.org` that a test did not patch itself. `tests/test_suite_never_loads_the_env.py` guards it by writing its own `.env` and loading it, so the guard fails in CI too, where no `.env` exists. Verified: without the conftest the guard fails, with or without a `.env`; with it, all 148 pass.
+
+### Documentation
+- `/cms` review of the docs past their review date: ARCHITECTURE, ROADMAP, INDICATORS, LESSONS_LEARNED.
+  - README: the daily job runs at 03:10, not 01:10. The watchdog reads 102 collections (85 OHLCV + 17 funding), not 85 (68 + 17), and measures staleness in periods, not wall-clock hours. The hourly job also closes daily/weekly bars.
+  - INDICATORS: the 85 numeric columns were re-counted from `compute_all()`.
+  - The 2026-08-22 audit was moved to `docs/archive/2026-08/` as completed.
+- SECURITY.md and THREAT_LEVEL.md: the watchdog reads 102 collections and also checks that the daily job ran. THREAT_LEVEL had said it "covers" a silent stop with 36h/3h thresholds, which was false on both counts.
+- LESSONS_LEARNED entry for the dead-job cover and the `.env` load.
+
 ### Changed
 - **The daily job no longer sends a success message (2026-11-28).** `run_daily.py` posted "📊 Daily Price Update … 4/4 passed" every night. A message that arrives every day saying nothing is wrong teaches you to stop reading the channel, and then the one that says something is wrong gets skipped too. Success is now silent; a failed step or an unreachable MongoDB still alerts, and an **unhandled crash now alerts too** (`run()` wrapper; before, a missing venv or `docker` binary raised and sent nothing).
 - **The watchdog now checks that the daily job RAN.** It could not see this before: `run_hourly.py` writes the 1d and 1w bars as well, so with the daily job dead every collection stays fresh and the watchdog reports zero stale. The nightly GREEN was the only signal the daily-only work (`--refresh-last 2` revision repair, CSV backup) had stopped. `check_daily_ran` reads the newest `logs/daily-*.log` mtime (written on every run, success or failure) and flags it past 26h; a healthy gap at 07:00 is ~4h and one missed run is ~28h. The first draft of this change claimed the watchdog already covered this. An independent review caught that it did not.

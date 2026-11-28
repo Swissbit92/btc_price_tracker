@@ -2,7 +2,7 @@
 title: Architecture (btc_price_tracker)
 status: active
 created: 2026-04-19
-last_reviewed_on: 2026-05-30
+last_reviewed_on: 2026-11-28
 review_in: 6 months
 applies_to: btc_price_tracker
 published_url: https://claude.ai/code/artifact/64858b08-77c5-4a12-92d9-43988e8c6a5a
@@ -76,10 +76,10 @@ published_url: https://claude.ai/code/artifact/64858b08-77c5-4a12-92d9-43988e8c6
     {
       "id": "watchdog",
       "label": "bin/run_watchdog.py",
-      "sub": "freshness of 85 collections",
+      "sub": "freshness of 102 collections",
       "tech": "Python 3.12",
       "kind": "service",
-      "note": "Independent freshness check across 85 collections. It exists because a pipeline that stops silently looks exactly like one with nothing to do."
+      "note": "Independent freshness check across 102 collections, plus a check that the daily job ran in the last 26h. It exists because a pipeline that stops silently looks exactly like one with nothing to do."
     },
     {
       "id": "pipeline",
@@ -663,8 +663,8 @@ Full list: [docs/INDICATORS.md](INDICATORS.md).
 | Script | Purpose |
 |--------|---------|
 | `bin/run_daily.py` | spot + perp + weekly + CSV export, Telegram RED on failure or crash only |
-| `bin/run_hourly.py` | 17 tokens 1h spot + perp, Telegram RED on failure only |
-| `bin/run_watchdog.py` | Freshness check of 85 collections (68 OHLCV + 17 funding_rate), plus a check that the daily job ran in the last 26h, Telegram RED on stale / GREEN Sundays |
+| `bin/run_hourly.py` | 17 tokens 1h spot + perp, and closes the 1d and 1w bars; Telegram RED on failure only |
+| `bin/run_watchdog.py` | Freshness check of 102 collections (85 OHLCV + 17 funding_rate), plus a check that the daily job ran in the last 26h, Telegram RED on stale / GREEN Sundays |
 
 launchd plists call Python launchers directly — macOS TCC blocks bash.
 
