@@ -42,7 +42,8 @@ HOSTNAME = os.uname().nodename.split(".")[0]
 # ~29h; running it after ~12:00 UTC reported all 34 daily collections stale.
 #
 # 0 = must be fully current. 1 = one missed run of grace.
-#   1d: the daily job writes at 01:10 UTC, this runs at 05:00 UTC -> normally 0.
+#   1d: the hourly job closes the day at ~00:05 UTC and the daily job runs at
+#       03:10 local; this runs at 07:00 local -> normally 0.
 #   1h: the hourly job runs at :05, so the hour that closed at :00 is written
 #       five minutes later -> normally 1 behind at any given instant.
 #   1w: the weekly step runs inside BOTH the daily and hourly jobs -> normally 0.
@@ -202,7 +203,7 @@ def check_freshness(log):
         except Exception as e:
             stale.append(f"{symbol} funding_rate: QUERY ERROR {type(e).__name__}")
 
-    checked += 1
+    # Not counted in `checked`, which counts collections.
     daily = check_daily_ran(now)
     if daily:
         stale.append(daily)

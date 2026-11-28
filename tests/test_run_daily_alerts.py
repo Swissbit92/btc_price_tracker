@@ -1,8 +1,9 @@
 """The daily job alerts on failure only.
 
 A daily "all good" message trained the operator to stop reading the channel,
-so success is silent. Absence of the job is the watchdog's to report (stale
-data alert + Sunday heartbeat), not this script's.
+so success is silent. Absence of the job is the watchdog's to report, and it
+cannot see it in the data (run_hourly.py writes 1d/1w too), so it checks the
+job's run log instead; see the second half of this file.
 """
 
 from __future__ import annotations
