@@ -58,24 +58,6 @@ def _send_telegram(message, photo_path=None):
     send_alert(message, photo_path, token=token, chat_id=chat_id)
 
 
-def notify_success(steps_passed, steps_total, duration, token_count):
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    msg = (
-        f"\U0001f4ca Daily Price Update \U0001f4ca\n\n"
-        f"\u23f0 {ts}\n"
-        f"\U0001f5a5 {HOSTNAME}\n\n"
-        f"\u2705 Pipeline: Daily Update\n\n"
-        f"\U0001f3c6 Results:\n"
-        f"\u2022 \U0001f4c8 Steps: {steps_passed}/{steps_total} passed\n"
-        f"\u2022 \U0001fa99 Tokens: {token_count}\n"
-        f"\u2022 \u23f1 Duration: {duration}\n\n"
-        f"\U0001f4aa Data fresh & backed up! \U0001f48e\n"
-        f"\U0001f525 #Crypto #Eeva #PriceTracker"
-    )
-    photo = str(HEADER_IMAGE) if HEADER_IMAGE.is_file() else None
-    _send_telegram(msg, photo)
-
-
 def notify_failure(detail):
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     msg = (
@@ -183,9 +165,10 @@ def main():
             f"\n\u23f1 Duration: {duration}\n\n<pre>{tail[:1500]}</pre>"
         )
         sys.exit(1)
-    else:
-        notify_success(steps_passed, len(STEPS), duration, str(N_TOKENS))
-        sys.exit(0)
+    # Success is silent by design: a daily "all good" message trains you to stop
+    # reading the channel. Absence of this job is caught by run_watchdog.py,
+    # which alerts on stale data and sends a GREEN heartbeat on Sundays.
+    sys.exit(0)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="source-sha256" content="aface8a5a215a6ee31dd95b0e15961195a5a830a6ad818629936b5190648b666">
+<meta name="source-sha256" content="4d2422b5ce8e44491abcba0232b4a9c724eeff96b79b21e70d29c2e1a7efcbca">
 <meta name="renderer-sha256" content="85ba847571d7d1590782a83037859b1c9cd9bb1730a1040c6821f319579efa76">
 <title>btc_price_tracker — Architecture (btc_price_tracker)</title>
 <script>
@@ -388,7 +388,7 @@ svg.flowing [data-edge].at-step .wire-a{stroke-width:2.6;
 <p>Full list: <a href="INDICATORS.md">docs/INDICATORS.md</a>.</p>
 <p><strong>Change protocol:</strong> only edit <code>indicators.py</code>. Update <code>INDICATOR_GLOSSARY</code> for any column add/remove. Column names are a <strong>public API</strong> — coordinate with CRA before any rename (ADR-001).</p>
 <h2 id="pipeline-launchers-bin">Pipeline Launchers (<code>bin/</code>)</h2>
-<div class="tw"><table><thead><tr><th>Script</th><th>Purpose</th></tr></thead><tbody><tr><td><code>bin/run_daily.py</code></td><td>spot + perp + weekly + CSV export + Telegram GREEN/RED</td></tr><tr><td><code>bin/run_hourly.py</code></td><td>17 tokens 1h spot + perp, Telegram RED on failure only</td></tr><tr><td><code>bin/run_watchdog.py</code></td><td>Freshness check of 85 collections (68 OHLCV + 17 funding_rate), Telegram RED on stale / GREEN Sundays</td></tr><tr><td><code>bin/btc-daily.sh</code></td><td>Bash wrapper for manual terminal runs</td></tr><tr><td><code>bin/btc-hourly.sh</code></td><td>Bash wrapper for manual terminal runs</td></tr><tr><td><code>bin/notify.sh</code></td><td>Shared Telegram helper</td></tr></tbody></table></div>
+<div class="tw"><table><thead><tr><th>Script</th><th>Purpose</th></tr></thead><tbody><tr><td><code>bin/run_daily.py</code></td><td>spot + perp + weekly + CSV export, Telegram RED on failure only</td></tr><tr><td><code>bin/run_hourly.py</code></td><td>17 tokens 1h spot + perp, Telegram RED on failure only</td></tr><tr><td><code>bin/run_watchdog.py</code></td><td>Freshness check of 85 collections (68 OHLCV + 17 funding_rate), Telegram RED on stale / GREEN Sundays</td></tr></tbody></table></div>
 <p>launchd plists call Python launchers directly — macOS TCC blocks bash.</p>
 <span id="flask-app-apppy" class="anchor-alias"></span><h2 id="flask-app-app-py">Flask App (<code>app.py</code>)</h2>
 <p><code>GET /</code> triggers <code>run_update_all(timeframe="1h")</code>. Kept for legacy Docker testing; primary automation is launchd on Mac Mini.</p>
