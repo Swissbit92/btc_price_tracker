@@ -2,7 +2,7 @@
 title: Threat Level
 status: active
 created: 2026-08-09
-last_reviewed_on: 2026-08-09
+last_reviewed_on: 2026-11-28
 review_in: 6 months
 applies_to: btc_price_tracker
 threat_level: Medium
@@ -28,8 +28,10 @@ to, and nothing downstream checks it.
   functions of funding. Falsified funding could open carry positions that never
   clear breakeven, or hold the directional sleeve on through a regime it should
   have stood down in.
-- **Stop silently.** The watchdog covers this — 36h for daily, 3h for hourly —
-  which is why staleness is a managed risk rather than an open one.
+- **Stop silently.** The watchdog covers this: staleness in whole periods behind
+  the last closed one, plus a 26h check that the daily job itself ran (the hourly
+  job keeps the daily data fresh, so the data alone cannot show it). That is why
+  staleness is a managed risk rather than an open one.
 - **Delete history.** Recovery means re-running `seed.py` and `backfill.py` over
   years of candles. Expensive, and see below for why partial corruption is worse.
 

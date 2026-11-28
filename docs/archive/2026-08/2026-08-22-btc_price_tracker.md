@@ -1,6 +1,6 @@
 ---
 title: "Repo Audit — btc_price_tracker — 2026-08-22"
-status: active
+status: completed
 created: 2026-08-22
 last_reviewed_on: 2026-08-22
 review_in: 3 months
@@ -22,7 +22,7 @@ independent defect predictor — its effect runs through *coupling*, and **churn
 stronger signal ([arXiv 2106.04687](https://arxiv.org/pdf/2106.04687),
 [Microsoft Research](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/icse05churn.pdf)).
 The dead-module heuristic measured **~65% false positives** ecosystem-wide. Treat both as lead
-lists, not verdicts. Full reasoning: [ecosystem rollup](../../../docs/audits/2026-08-22-ECOSYSTEM-ROLLUP.md).
+lists, not verdicts. Full reasoning: [ecosystem rollup](../../../../docs/audits/2026-08-22-ECOSYSTEM-ROLLUP.md).
 
 **Anchor breakdown:** god_file 19 · large_file 4 · dead 0 · artifacts 0 · gitignore 0
 

@@ -109,8 +109,8 @@ def wait_for_mongo(timeout=90, log=None):
 # The daily/weekly steps are near-free: `run_update` returns before fetching
 # anything unless a new period has closed, so on 23 of 24 runs they are a no-op.
 # What they buy is schedule independence. launchd fires on MACHINE LOCAL time,
-# so the daily job's 01:10 slot lands at 00:10 UTC under CET but 23:10 UTC under
-# CEST — on the wrong side of the UTC day boundary for half the year. Letting the
+# so the daily job's old 01:10 slot landed at 00:10 UTC under CET but 23:10 UTC under
+# CEST (it now runs at 03:10) — on the wrong side of the UTC day boundary for half the year. Letting the
 # hourly job close the day means the completed daily bar lands at 00:05 UTC
 # year-round, whatever the daily job's local hour happens to be.
 STEPS = [

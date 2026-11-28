@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-run_daily.py — Daily data pipeline launcher (replaces btc-daily.sh for launchd).
+run_daily.py — Daily data pipeline launcher.
 
 Runs: spot daily + perp daily + spot weekly + CSV export
-Schedule: 01:05 UTC daily via com.eeva.tracker-daily launchd plist
+Schedule: 03:10 local daily via com.eeva.tracker-daily launchd plist
+Telegram: RED on failure only. Success is silent.
 """
 
 import os
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -56,24 +58,6 @@ def _send_telegram(message, photo_path=None):
     # contract all live in btc_tracker_mongodb/alerting.py — one sender for the
     # three entrypoints that each used to carry their own.
     send_alert(message, photo_path, token=token, chat_id=chat_id)
-
-
-def notify_success(steps_passed, steps_total, duration, token_count):
-    ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    msg = (
-        f"\U0001f4ca Daily Price Update \U0001f4ca\n\n"
-        f"\u23f0 {ts}\n"
-        f"\U0001f5a5 {HOSTNAME}\n\n"
-        f"\u2705 Pipeline: Daily Update\n\n"
-        f"\U0001f3c6 Results:\n"
-        f"\u2022 \U0001f4c8 Steps: {steps_passed}/{steps_total} passed\n"
-        f"\u2022 \U0001fa99 Tokens: {token_count}\n"
-        f"\u2022 \u23f1 Duration: {duration}\n\n"
-        f"\U0001f4aa Data fresh & backed up! \U0001f48e\n"
-        f"\U0001f525 #Crypto #Eeva #PriceTracker"
-    )
-    photo = str(HEADER_IMAGE) if HEADER_IMAGE.is_file() else None
-    _send_telegram(msg, photo)
 
 
 def notify_failure(detail):
@@ -183,10 +167,24 @@ def main():
             f"\n\u23f1 Duration: {duration}\n\n<pre>{tail[:1500]}</pre>"
         )
         sys.exit(1)
-    else:
-        notify_success(steps_passed, len(STEPS), duration, str(N_TOKENS))
-        sys.exit(0)
+    # Success is silent by design: a daily "all good" message trains you to stop
+    # reading the channel. If this job stops running, its collections do NOT go
+    # stale (run_hourly.py writes 1d/1w too), so run_watchdog.check_daily_ran
+    # watches this job's run log instead.
+    sys.exit(0)
+
+
+def run():
+    """Entrypoint. With success silent, a crash that sends nothing looks exactly
+    like a good night, so anything main() did not handle still alerts RED."""
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception:
+        notify_failure(f"\U0001f4a5 Crashed:\n<pre>{traceback.format_exc()[-1500:]}</pre>")
+        sys.exit(2)
 
 
 if __name__ == "__main__":
-    main()
+    run()
