@@ -42,7 +42,7 @@ The controls that matter are therefore correctness controls, not access controls
 - Only closed candles are written — `run_update` bounds its window by
   `_last_closed_period()`.
 - `--refresh-last N` re-fetches recent closed candles so revisions self-heal.
-- The watchdog checks freshness across 85 collections daily.
+- The watchdog checks freshness across 102 collections daily, and that the daily job ran in the last 26h.
 - Column names are a public API ([ADR-001](../docs/decisions/001-indicator-columns-as-public-api.md))
   and collection naming is a shared contract
   ([ADR-004](../docs/decisions/004-collection-naming-contract.md)). Renaming one

@@ -9,13 +9,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 Alerts on failure only. The nightly success message is gone, and the watchdog now checks that the daily job ran.
 
 ### Fixed
-- **The test suite loaded the live `.env` (2026-11-28).** `tests/test_run_daily_alerts.py` (0.3.0's own new test) imports `bin/run_watchdog.py` and executes `bin/run_daily.py`, and both call `load_dotenv()` at import; so does `btc_tracker_mongodb/db.py`. In the production checkout that put the real bot token into the test process. `alerting.send_alert` falls back to the env when given no token, so `test_unconfigured_never_reaches_the_network` failed, and any test that called the sender unmocked would have posted to Telegram. CI has no `.env` and stayed green. New `tests/conftest.py` makes `load_dotenv` a no-op before any test module is imported, strips `TG_BOT_TOKEN`/`TG_CHAT_ID`, and refuses any `requests.post` to `api.telegram.org` that a test did not patch itself. `tests/test_suite_never_loads_the_env.py` guards it. Verified with a fake `.env`: without the conftest both tests fail, with it all 147 pass.
+- **The test suite loaded the live `.env` (2026-11-28).** `tests/test_run_daily_alerts.py` (0.3.0's own new test) imports `bin/run_watchdog.py` and executes `bin/run_daily.py`, and both call `load_dotenv()` at import; so does `btc_tracker_mongodb/db.py`. In the production checkout that put the real bot token into the test process. `alerting.send_alert` falls back to the env when given no token, so `test_unconfigured_never_reaches_the_network` failed, and any test that called the sender unmocked would have posted to Telegram. CI has no `.env` and stayed green. New `tests/conftest.py` makes `load_dotenv` a no-op before any test module is imported, strips `TG_BOT_TOKEN`/`TG_CHAT_ID`, and refuses any `requests.post` to `api.telegram.org` that a test did not patch itself. `tests/test_suite_never_loads_the_env.py` guards it by writing its own `.env` and loading it, so the guard fails in CI too, where no `.env` exists. Verified: without the conftest the guard fails, with or without a `.env`; with it, all 148 pass.
 
 ### Documentation
 - `/cms` review of the docs past their review date: ARCHITECTURE, ROADMAP, INDICATORS, LESSONS_LEARNED.
   - README: the daily job runs at 03:10, not 01:10. The watchdog reads 102 collections (85 OHLCV + 17 funding), not 85 (68 + 17), and measures staleness in periods, not wall-clock hours. The hourly job also closes daily/weekly bars.
   - INDICATORS: the 85 numeric columns were re-counted from `compute_all()`.
   - The 2026-08-22 audit was moved to `docs/archive/2026-08/` as completed.
+- SECURITY.md and THREAT_LEVEL.md: the watchdog reads 102 collections and also checks that the daily job ran. THREAT_LEVEL had said it "covers" a silent stop with 36h/3h thresholds, which was false on both counts.
 - LESSONS_LEARNED entry for the dead-job cover and the `.env` load.
 
 ### Changed
