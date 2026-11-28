@@ -662,12 +662,9 @@ Full list: [docs/INDICATORS.md](INDICATORS.md).
 
 | Script | Purpose |
 |--------|---------|
-| `bin/run_daily.py` | spot + perp + weekly + CSV export + Telegram GREEN/RED |
+| `bin/run_daily.py` | spot + perp + weekly + CSV export, Telegram RED on failure or crash only |
 | `bin/run_hourly.py` | 17 tokens 1h spot + perp, Telegram RED on failure only |
-| `bin/run_watchdog.py` | Freshness check of 85 collections (68 OHLCV + 17 funding_rate), Telegram RED on stale / GREEN Sundays |
-| `bin/btc-daily.sh` | Bash wrapper for manual terminal runs |
-| `bin/btc-hourly.sh` | Bash wrapper for manual terminal runs |
-| `bin/notify.sh` | Shared Telegram helper |
+| `bin/run_watchdog.py` | Freshness check of 85 collections (68 OHLCV + 17 funding_rate), plus a check that the daily job ran in the last 26h, Telegram RED on stale / GREEN Sundays |
 
 launchd plists call Python launchers directly — macOS TCC blocks bash.
 

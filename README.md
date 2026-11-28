@@ -24,7 +24,7 @@ The **Crypto Price Tracker** is a fully automated data pipeline that fetches dai
 - **85 Technical Indicators + ML Features**: Trend (SMA, EMA, Ichimoku, ADX, Supertrend, KAMA, HMA, PSAR, Aroon), Momentum (RSI, StochRSI, Stochastic, MACD, Williams %R, CCI, TRIX), Volume (OBV, CMF, MFI), Volatility (Bollinger Bands, Donchian, ATR, NATR, Choppiness, Squeeze Momentum), Risk (VaR, CVaR, Omega Ratio, Tail Ratio, Ulcer Index, Kappa Ratio), plus Z-scores, candle ratios, and momentum slopes — computed from a single source of truth (`indicators.py`). See the full glossary at [`docs/INDICATORS.md`](docs/INDICATORS.md).
 - **Local Automation**: Runs via launchd on Mac Mini M4 Pro (daily at 01:10 local + hourly at :05 local). GitHub Actions `workflow_dispatch` kept as manual fallback.
 - **Independent Freshness Watchdog**: A third launchd job (`com.eeva.tracker-watchdog`, 07:00 local) reads 85 collections (68 OHLCV + 17 funding_rate) and fires a RED Telegram if any data is stale — catches failure modes where the writers crash silently before their in-script notifier can run.
-- **Telegram Alerts**: Daily GREEN confirmation on success, RED alert on failure, weekly GREEN watchdog heartbeat (Sundays).
+- **Telegram Alerts**: RED alert on failure only (success is silent), plus a weekly GREEN watchdog heartbeat (Sundays).
 - **CSV Backup**: Daily export of all collections to `data/` (Time Machine backed up).
 
 This project is written in **Python**, leveraging:
@@ -163,14 +163,14 @@ Create a `.env` file in the project root:
 
   - **`com.eeva.tracker-daily`**: 01:10 local daily via `bin/run_daily.py`
     - spot daily → perp daily → spot weekly → CSV backup
-    - Telegram GREEN on success, RED on failure
+    - Telegram RED on failure or crash; silent on success
     - Fires at `:10` (offset from hourly `:05`) to avoid `wait_for_mongo()` collision on the shared Docker container
   - **`com.eeva.tracker-hourly`**: every hour at :05 local via `bin/run_hourly.py`
     - All 17 tokens spot 1h + perp 1h, Telegram RED on failure only
   - **`com.eeva.tracker-watchdog`**: 07:00 local daily via `bin/run_watchdog.py`
     - Independent freshness check — reads 85 collections (68 OHLCV + 17 funding_rate)
     - Thresholds: 36h for daily/perp-daily, 3h for 1h/perp-1h
-    - Telegram RED on any stale collection; GREEN heartbeat on Sundays; "Watchdog Self-Error" RED if the watchdog itself crashes
+    - Telegram RED on any stale collection or if the daily job has not run in 26h; GREEN heartbeat on Sundays; "Watchdog Self-Error" RED if the watchdog itself crashes
     - Covers silent failure modes where the writer dies before its in-script notifier can run (e.g., launchd `posix_spawn` errors, Docker down, Python import failures)
   - **Fallback**: GitHub Actions `workflow_dispatch` (manual trigger, writes to Atlas)
   - **Logs**: Date-stamped in `logs/` (daily 30-day retention, hourly 14-day, watchdog per-day)

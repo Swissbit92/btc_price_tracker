@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- **The daily job no longer sends a success message (2026-11-28).** `run_daily.py` posted "📊 Daily Price Update … 4/4 passed" every night. A message that arrives every day saying nothing is wrong teaches you to stop reading the channel, and then the one that says something is wrong gets skipped too. Success is now silent; a failed step or an unreachable MongoDB still alerts, and an **unhandled crash now alerts too** (`run()` wrapper; before, a missing venv or `docker` binary raised and sent nothing).
+- **The watchdog now checks that the daily job RAN.** It could not see this before: `run_hourly.py` writes the 1d and 1w bars as well, so with the daily job dead every collection stays fresh and the watchdog reports zero stale. The nightly GREEN was the only signal the daily-only work (`--refresh-last 2` revision repair, CSV backup) had stopped. `check_daily_ran` reads the newest `logs/daily-*.log` mtime (written on every run, success or failure) and flags it past 26h; a healthy gap at 07:00 is ~4h and one missed run is ~28h. The first draft of this change claimed the watchdog already covered this. An independent review caught that it did not.
+- `tests/test_run_daily_alerts.py` (9 tests): a clean run sends nothing, a failed step and a crash still alert, and the watchdog flags a missed run, a missing log and is wired into `check_freshness`.
+
+### Removed
+- **`bin/btc-daily.sh`, `bin/btc-hourly.sh`, `bin/notify.sh`.** These were dead: no plist called them (all launchd jobs run `bin/run_*.py`), they still said "18 tokens", and `notify.sh` had its own copy of the success message. The 2026-08-22 audit had already flagged them. For a manual run, use `venv/bin/python bin/run_daily.py`.
+
 ### Fixed
 - **All three launchd entrypoints could lose a failure alert to one dropped connection (2026-09-23).** `run_hourly`, `run_daily` and `run_watchdog` each carried their own `_send_telegram`, and all three ended in `except Exception: pass`. **These are the failure notifications** — so the case where the send fails is exactly the case where something has already gone wrong and nobody is told. A pipeline that breaks and then fails to say so is indistinguishable from one that ran fine.
 - **Two of the three never checked the HTTP response**, only whether an exception was raised, so `run_watchdog._send_telegram` returned `True` after a 400 — the stale-data alert reported as delivered when Telegram had rejected it. Same shape as eeva-exec's `+0.00 funding` that was a failed API call: a failure rendered as a success.
