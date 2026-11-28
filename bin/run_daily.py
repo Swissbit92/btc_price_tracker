@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-run_daily.py — Daily data pipeline launcher (replaces btc-daily.sh for launchd).
+run_daily.py — Daily data pipeline launcher.
 
 Runs: spot daily + perp daily + spot weekly + CSV export
-Schedule: 01:05 UTC daily via com.eeva.tracker-daily launchd plist
+Schedule: 03:10 local daily via com.eeva.tracker-daily launchd plist
+Telegram: RED on failure only. Success is silent.
 """
 
 import os
 import subprocess
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -166,10 +168,23 @@ def main():
         )
         sys.exit(1)
     # Success is silent by design: a daily "all good" message trains you to stop
-    # reading the channel. Absence of this job is caught by run_watchdog.py,
-    # which alerts on stale data and sends a GREEN heartbeat on Sundays.
+    # reading the channel. If this job stops running, its collections do NOT go
+    # stale (run_hourly.py writes 1d/1w too), so run_watchdog.check_daily_ran
+    # watches this job's run log instead.
     sys.exit(0)
 
 
+def run():
+    """Entrypoint. With success silent, a crash that sends nothing looks exactly
+    like a good night, so anything main() did not handle still alerts RED."""
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception:
+        notify_failure(f"\U0001f4a5 Crashed:\n<pre>{traceback.format_exc()[-1500:]}</pre>")
+        sys.exit(2)
+
+
 if __name__ == "__main__":
-    main()
+    run()

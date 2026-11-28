@@ -69,6 +69,32 @@ MAX_PERIODS_BEHIND = {
 FUNDING_MAX_AGE = timedelta(hours=36)
 
 
+# The daily job's own outputs (the --refresh-last 2 revision repair and the CSV
+# backup) are invisible to the collection checks above: run_hourly.py writes
+# the 1d and 1w bars too, so every collection stays fresh with the daily job
+# dead. Judge the daily job by its RUNS instead: run_daily.py appends to
+# logs/daily-YYYY-MM-DD.log on every run, success or failure, so the newest
+# log's mtime is the last time it ran. It finishes ~03:12 local and this runs
+# at 07:00, so a healthy gap is ~4h; one missed run makes it ~28h.
+DAILY_RUN_MAX_AGE = timedelta(hours=26)
+
+
+def check_daily_ran(now=None, log_dir=None):
+    """Return a stale row if the daily job has not run recently, else None."""
+    now = now or datetime.now(timezone.utc)
+    logs = list((log_dir or LOG_DIR).glob("daily-*.log"))
+    if not logs:
+        return "daily job: no run log in logs/ (never ran, or logs were cleared)"
+    last_run = datetime.fromtimestamp(max(f.stat().st_mtime for f in logs), tz=timezone.utc)
+    hours = (now - last_run).total_seconds() / 3600
+    if hours > DAILY_RUN_MAX_AGE.total_seconds() / 3600:
+        return (
+            f"daily job: last ran {last_run.strftime('%Y-%m-%d %H:%M')} UTC "
+            f"({int(hours)}h ago, allowed {int(DAILY_RUN_MAX_AGE.total_seconds() // 3600)}h)"
+        )
+    return None
+
+
 def _send_telegram(msg, photo_path=None):
     token = os.getenv("TG_BOT_TOKEN")
     chat_id = os.getenv("TG_CHAT_ID")
@@ -175,6 +201,11 @@ def check_freshness(log):
                     )
         except Exception as e:
             stale.append(f"{symbol} funding_rate: QUERY ERROR {type(e).__name__}")
+
+    checked += 1
+    daily = check_daily_ran(now)
+    if daily:
+        stale.append(daily)
 
     log.write(f"Checked {checked} collections — {len(stale)} stale\n")
     for s in stale:
